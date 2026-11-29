@@ -1,3 +1,7 @@
+package kaku.mayerdua.models;
+
+import kaku.mayerdua.enums.*;
+
 public abstract class Event implements RecordConvertible {
     private String id, title, date, time, location, status, ownerid;
     private int guestCount;

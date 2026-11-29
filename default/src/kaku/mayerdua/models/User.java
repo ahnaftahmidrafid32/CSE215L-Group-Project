@@ -1,3 +1,7 @@
+package kaku.mayerdua.models;
+
+import kaku.mayerdua.enums.*;
+
 public abstract class User implements RecordConvertible {
     private String name, id, email, password, orgid;
     private Role role;
@@ -24,6 +28,10 @@ public abstract class User implements RecordConvertible {
     public void setPassword(String password) { this.password = password; }
     public void setOrgid(String orgid) { this.orgid = orgid; }
     public void setRole(Role role) { this.role = role; }
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
 
     @Override
     public String toRecord() {

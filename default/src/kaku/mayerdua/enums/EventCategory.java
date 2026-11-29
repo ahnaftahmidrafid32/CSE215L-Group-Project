@@ -1,3 +1,5 @@
+package kaku.mayerdua.enums;
+
 public enum EventCategory {
     BIRTHDAY,
     WEDDING,

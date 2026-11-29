@@ -1,3 +1,6 @@
+package kaku.mayerdua.models;
+
+import kaku.mayerdua.enums.*;
 
 public class ServiceProvider extends User {
 

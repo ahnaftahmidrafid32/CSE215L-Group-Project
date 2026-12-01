@@ -5,10 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Represents an individual event organizer or an organizer working
- * for an organization. Common account fields are inherited from User.
- */
 public class Organizer extends User {
     private String contactNumber;
     private String designation;
@@ -106,7 +102,6 @@ public class Organizer extends User {
         return value.trim();
     }
 
-    // URL-safe Base64 avoids breaking the project's pipe-delimited records.
     private static String encode(String value) {
         return java.util.Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));

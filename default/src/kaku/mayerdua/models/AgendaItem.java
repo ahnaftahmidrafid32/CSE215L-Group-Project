@@ -1,6 +1,5 @@
 package kaku.mayerdua.models;
 
-/** One scheduled session within a corporate event. Times use HH:mm (24-hour) format. */
 public class AgendaItem implements RecordConvertible {
     private final String id;
     private final String eventId;

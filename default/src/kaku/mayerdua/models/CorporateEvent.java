@@ -5,9 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Corporate event specialization of the existing abstract Event model.
- */
 public class CorporateEvent extends Event {
     private String companyName;
     private String corporateEventType;

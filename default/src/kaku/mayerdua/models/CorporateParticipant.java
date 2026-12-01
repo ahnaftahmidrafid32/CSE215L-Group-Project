@@ -2,7 +2,6 @@ package kaku.mayerdua.models;
 
 import kaku.mayerdua.enums.RSVPStatus;
 
-/** Registration and attendance details for a corporate-event participant. */
 public class CorporateParticipant implements RecordConvertible {
     private final String participantId;
     private final String eventId;

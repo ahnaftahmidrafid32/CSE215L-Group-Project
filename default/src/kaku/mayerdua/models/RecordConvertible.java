@@ -1,5 +1,5 @@
 package kaku.mayerdua.models;
 
 public interface RecordConvertible {
-    String toRecord();
+    public abstract String toRecord();
 }

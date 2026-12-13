@@ -1,4 +1,4 @@
-package com.mayerdua.enums.OrderStatus;
+package kaku.mayerdua.models;
 
 public class OrderNote {
     private final String orderId;

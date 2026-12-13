@@ -1,3 +1,5 @@
+package com.mayerdua.enums.OrderStatus;
+
 public class OrderNote {
     private final String orderId;
     private final String authorId;

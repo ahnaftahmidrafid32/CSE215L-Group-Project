@@ -233,4 +233,61 @@ public class FileManager {
                 encode(e.getDescription()), "" + e.getAmount()));
     }
 
+
+    private User findUser(String id) {
+        for (User user : files.users())
+            if (user.getId().equals(id))
+                return user;
+        throw new AuthorizationException("Unknown event owner.");
+    }
+
+    public Booking requestBooking(String eventId, String serviceId, String customerId, String date) {
+        Validation.date(date);
+        EventService service = findService(serviceId);
+        if (!service.isAvailable())
+            throw new BookingException("This service is unavailable.");
+        for (Booking booking : files.bookings())
+            if (booking.getServiceId().equals(serviceId) && booking.getDate().equals(date)
+                    && booking.getStatus() != BookingStatus.REJECTED && booking.getStatus() != BookingStatus.CANCELLED)
+                throw new BookingException("The service already has a booking on that date.");
+        Booking booking = new Booking(IdGenerator.next("BKG"), eventId, serviceId, customerId, date,
+                BookingStatus.PENDING.name());
+        files.saveBooking(booking);
+        return booking;
+    }
+
+    public Booking requestBooking(User actor, String eventId, String serviceId, String date) {
+        Validation.date(date);
+        Event event = findEvent(eventId);
+        if (actor == null || (actor.getRole() != Role.ADMIN && actor.getRole() != Role.CUSTOMER))
+            throw new AuthorizationException("Only a customer or administrator may request a booking.");
+        if (actor.getRole() == Role.CUSTOMER && !actor.getId().equals(event.getOwnerId()))
+            throw new AuthorizationException("Customers may book only for their own events.");
+        EventService service = findService(serviceId);
+        if (!service.isAvailable())
+            throw new BookingException("This service is unavailable.");
+        for (Booking booking : files.bookings())
+            if (booking.getServiceId().equals(serviceId) && booking.getDate().equals(date)
+                    && booking.getStatus() != BookingStatus.REJECTED && booking.getStatus() != BookingStatus.CANCELLED)
+                throw new BookingException("The service already has a booking on that date.");
+        Booking booking = new Booking(IdGenerator.next("BKG"), eventId, serviceId, actor.getId(), date,
+                BookingStatus.PENDING.name());
+        files.saveBooking(booking);
+        return booking;
+    }
+
+    public void updateBookingStatus(User actor, String bookingId, BookingStatus status) {
+        for (Booking booking : files.bookings())
+            if (booking.getId().equals(bookingId)) {
+                authorization.requireBookingManagement(actor, findService(booking.getServiceId()));
+                booking.setStatus(status);
+                files.updateBooking(booking);
+                return;
+            }
+        throw new BookingException("The selected booking does not exist.");
+    }
+
+
+    
+
 }

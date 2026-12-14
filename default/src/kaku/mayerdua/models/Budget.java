@@ -1,3 +1,4 @@
+package kaku.mayerdua.models;
 import java.util.*;
 
 public class Budget {

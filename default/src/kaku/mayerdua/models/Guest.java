@@ -1,3 +1,5 @@
+import kaku.mayerdua.models;
+
 public class Guest implements RecordConvertible {
     private String id, eventId, name, email, invitation, rsvp;
     private boolean attended;

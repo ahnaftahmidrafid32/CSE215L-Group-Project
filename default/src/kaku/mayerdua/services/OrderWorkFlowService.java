@@ -25,4 +25,75 @@ public class OrderWorkFlowService {
         String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
         orders.addNote(new OrderNote(order.getId(), actor.getId(), actor.getName(), now, message));
     }
+
+    public void rejectOrder(User actor, String orderId, String note) {
+        requireAdmin(actor);
+        CustomerOrder order = findOrder(orderId);
+        requireStatus(order, OrderStatus.SUBMITTED, "Only submitted orders can be rejected.");
+        order.setStatus(OrderStatus.REJECTED);
+        orders.updateOrder(order);
+        addNote(order, actor, noteOrDefault(note, "Administrator rejected the customer order."));
+    }
+
+    public void issueOrder(User actor, String orderId, String note) {
+        requireAdmin(actor);
+        CustomerOrder order = findOrder(orderId);
+        requireStatus(order, OrderStatus.APPROVED, "Approve the order before issuing it.");
+        order.setStatus(OrderStatus.ISSUED);
+        orders.updateOrder(order);
+        addNote(order, actor, noteOrDefault(note, "Administrator issued this order to the operations team."));
+    }
+
+    public void updateWorkStatus(User actor, String orderId, OrderStatus newStatus, String note) {
+        if (actor == null) throw new AuthorizationException("Please sign in first.");
+        CustomerOrder order = findOrder(orderId);
+        if (newStatus == null) throw new ValidationException("Select a new status.");
+        if (actor.getRole() == Role.ADMIN) {
+            if (newStatus == OrderStatus.SUBMITTED || newStatus == OrderStatus.APPROVED
+                    || newStatus == OrderStatus.ISSUED || newStatus == OrderStatus.REJECTED
+                    || newStatus == OrderStatus.CANCELLED) {
+                throw new ValidationException("Use the dedicated approval, issue, reject, or cancel action for that status.");
+            }
+            if (!isIssuedOrLater(order.getStatus())) {
+                throw new ValidationException("Issue the order before changing its work status.");
+            }
+        } else if (actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
+            if (!isIssuedOrLater(order.getStatus())) {
+                throw new AuthorizationException("This order is not issued to the operations team yet.");
+            }
+            if (newStatus != OrderStatus.IN_PROGRESS && newStatus != OrderStatus.ON_HOLD
+                    && newStatus != OrderStatus.COMPLETED) {
+                throw new AuthorizationException("Operational staff can set In Progress, On Hold, or Completed.");
+            }
+        } else {
+            throw new AuthorizationException("Customers cannot change operational order status.");
+        }
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            throw new ValidationException("Completed orders are closed. Ask an administrator to review the order.");
+        }
+        if (order.getStatus() == OrderStatus.ISSUED && newStatus == OrderStatus.COMPLETED) {
+            throw new ValidationException("Move the order to In Progress before completing it.");
+        }
+        order.setStatus(newStatus);
+        orders.updateOrder(order);
+        addNote(order, actor, noteOrDefault(note, "Status changed to " + newStatus + "."));
+    }
+
+    public void addProgressNote(User actor, String orderId, String message) {
+        Validation.required(message, "Progress note");
+        CustomerOrder order = findOrder(orderId);
+        if (actor == null) throw new AuthorizationException("Please sign in first.");
+        if (actor.getRole() == Role.CUSTOMER) {
+            if (!actor.getId().equals(order.getCustomerId())) throw new AuthorizationException("You cannot view this order.");
+            throw new AuthorizationException("Customers can view progress notes but cannot add operational notes.");
+        }
+        if (actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
+            if (!isIssuedOrLater(order.getStatus())) throw new AuthorizationException("This order has not been issued yet.");
+        } else if (actor.getRole() != Role.ADMIN) {
+            throw new AuthorizationException("You cannot add an order note.");
+        }
+        addNote(order, actor, message.trim());
+    }
+
+    
 }

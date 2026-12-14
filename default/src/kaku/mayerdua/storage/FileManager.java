@@ -172,6 +172,65 @@ public class FileManager {
         }
     }
 
+    public void saveService(EventService s) {
+        append("services.txt", String.join("|", encode(s.getId()), encode(s.getName()), encode(s.getType()),
+                encode(s.getProviderId()), "", "" + s.getPrice(), "" + s.isAvailable()));
+    }
 
+    public List<Booking> bookings() {
+        return simpleBookings("bookings.txt");
+    }
+
+    private List<Booking> simpleBookings(String name) {
+        List<Booking> out = new ArrayList<>();
+        for (String line : read(name))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 6))
+                    out.add(new Booking(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4), f.get(5)));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveBooking(Booking b) {
+        append("bookings.txt", String.join("|", encode(b.getId()), encode(b.getEventId()), encode(b.getServiceId()),
+                encode(b.getCustomerId()), encode(b.getDate()), b.getStatus().name()));
+    }
+
+    public List<Guest> guests() {
+        List<Guest> out = new ArrayList<>();
+        for (String line : read("guests.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 7))
+                    out.add(new Guest(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4), f.get(5),
+                            Boolean.parseBoolean(f.get(6))));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveGuest(Guest g) {
+        append("guests.txt", String.join("|", encode(g.getId()), encode(g.getEventId()), encode(g.getName()),
+                encode(g.getEmail()), "SENT", "PENDING", "false"));
+    }
+
+    public List<Expense> expenses() {
+        List<Expense> out = new ArrayList<>();
+        for (String line : read("expenses.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 5))
+                    out.add(new Expense(f.get(0), f.get(1), f.get(2), f.get(3), Double.parseDouble(f.get(4))));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveExpense(Expense e) {
+        append("expenses.txt", String.join("|", encode(e.getId()), encode(e.getEventId()), encode(e.getCategory()),
+                encode(e.getDescription()), "" + e.getAmount()));
+    }
 
 }

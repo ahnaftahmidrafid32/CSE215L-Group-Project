@@ -228,6 +228,66 @@ public class FileManager {
         append("expenses.txt", String.join("|", encode(e.getId()), encode(e.getEventId()), encode(e.getCategory()),
                 encode(e.getDescription()), "" + e.getAmount()));
     }
-  
+  public List<Task> tasks(){
+        List<Task> out = new ArrayList<>();
+        for(String line: read("tasks.txt"))
+            try{
+                List<String> f = fields(line);
+                if(enough(f, 6)) out.add(new Task(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4), f.get(5)));
+            }
+        catch (RuntimeException ignored){}
+        return out;
+}
+public void saveTask(Task t){
+    append("tasks.txt", String.join("|", encode(t.getId()), encode(t.getEventId()), encode(t.getTitle()), encode(t.getAssignee()), encode(t.getDeadline()), encode(t.getStatus())));
+}
+
+    public List<ScheduleItem> schedules() {
+        List<ScheduleItem> out = new ArrayList<>();
+        for (String line : read("schedules.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 5))
+                    out.add(new ScheduleItem(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4)));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+}
+    public void saveSchedule(ScheduleItem s) {
+        append("schedules.txt", String.join("|", encode(s.getId()), encode(s.getEventId()), encode(s.getName()), encode(s.getStart()), encode(s.getEnd())));
+    }
+
+    public void updateBooking(Booking target) {
+        List<String> lines = new ArrayList<>();
+        for (Booking b : bookings()) {
+            Booking chosen = b.getId().equals(target.getId()) ? target : b;
+            lines.add(String.join("|", encode(chosen.getId()), encode(chosen.getEventId()), encode(chosen.getServiceId()), encode(chosen.getCustomerId()), encode(chosen.getDate()), chosen.getStatus().name()));
+        }
+        rewriteFile("bookings.txt", lines);
+    }
+    public void replaceUsers(List<User> users) {
+        List<String> lines = new ArrayList<>();
+        for (User u : users)
+            lines.add(String.join("|", encode(u.getId()), encode(u.getName()), encode(u.getEmail()), encode(u.getPassword()), u.getRole().name(), encode(u.getOrganizationId())));
+        rewriteFile("users.txt", lines);
+    }
+
+    public void deleteEvent(String id) {
+        List<String> lines = new ArrayList<>();
+        for (Event e : events())
+            if (!e.getId().equals(id))
+                lines.add(String.join("|", encode(e.getId()), encode(e.getTitle()), e.getCategory().name(), encode(e.getDate()), encode(e.getTime()), encode(e.getLocation()), "" + e.getGuestCount(), "" + e.getBudget(), encode(e.getStatus()), encode(e.getOwnerId())));
+        rewriteFile("events.txt", lines);
+    }
+
+    public void seed() {
+        if (users().isEmpty()) {
+            saveUser(new Admin("USRADMIN", "System Admin", "admin@mayerdua.com", SimplePassword.store("Admin@123")));
+            saveUser(new ServiceProvider("USRPROV", "Mayer Dua Services", "provider@mayerdua.com", SimplePassword.store("Provider@123")));
+        }
+        if (services().isEmpty())
+            saveService(new EventService("SRVDEMO", "Classic Decoration", "Decoration", "USRPROV", "Elegant venue styling", 750, true));
+    }
+
 
 }

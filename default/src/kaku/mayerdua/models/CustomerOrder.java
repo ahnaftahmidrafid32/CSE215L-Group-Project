@@ -1,7 +1,6 @@
 package kaku.mayerdua.models;
 
 import kaku.mayerdua.enums.OrderStatus;
-import kaku.mayerdua.models.RecordConvertible;
 
 public class CustomerOrder implements RecordConvertible {
     private final String id;

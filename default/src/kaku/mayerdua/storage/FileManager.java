@@ -282,12 +282,17 @@ public void saveTask(Task t){
 
     public void seed() {
         if (users().isEmpty()) {
-            saveUser(new Admin("USRADMIN", "System Admin", "admin@mayerdua.com", SimplePassword.store("Admin@123")));
-            saveUser(new ServiceProvider("USRPROV", "Mayer Dua Services", "provider@mayerdua.com", SimplePassword.store("Provider@123")));
+            saveUser(new Admin("USRADMIN", "System Admin", "admin@mayerdua.com", Password.store("Admin@123")));
+            saveUser(new ServiceProvider("USRPROV", "Mayer Dua Services", "provider@mayerdua.com", Password.store("Provider@123")));
         }
         if (services().isEmpty())
             saveService(new EventService("SRVDEMO", "Classic Decoration", "Decoration", "USRPROV", "Elegant venue styling", 750, true));
     }
+
+    private boolean enough(List<String> fields, int count) {
+        return fields != null && fields.size() >= count;
+    }
+
     private boolean enough(List<String> fields, int count) {
         return fields.size() >= count;
     }
@@ -307,7 +312,7 @@ public void saveTask(Task t){
                     user = new Admin(f.get(0), f.get(1), f.get(2), f.get(3));
                 } else if (role == Role.CUSTOMER) {
                     user = new Customer(f.get(0), f.get(1), f.get(2), f.get(3));
-                } else if (role == Role.ORGANIZER) {
+                } else if (role == Role.EVENT_ORGANIZER) {
                     user = new Organizer(f.get(0), f.get(1), f.get(2), f.get(3));
                 } else {
                     user = new ServiceProvider(f.get(0), f.get(1), f.get(2), f.get(3));

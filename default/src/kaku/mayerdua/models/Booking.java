@@ -34,7 +34,7 @@ public class Booking implements RecordConvertible {
         return serviceId;
     }
 
-    public String getStatus() {
+    public BookingStatus getStatus() {
         return BookingStatus.valueOf(status);
     }
 

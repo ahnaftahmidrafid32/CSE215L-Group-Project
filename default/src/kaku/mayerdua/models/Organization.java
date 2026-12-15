@@ -1,4 +1,4 @@
-package com.mayerdua.enums.OrderStatus;
+package kaku.mayerdua.models;
 
 public class Organization implements RecordConvertible {
     private String id;

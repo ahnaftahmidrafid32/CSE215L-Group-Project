@@ -4,8 +4,7 @@ public class Guest implements RecordConvertible {
     private String id, eventId, name, email, invitation, rsvp;
     private boolean attended;
 
-    public Guest(String id, String eventId, String name, String email, String invitation, String rsvp,
-            boolean attended) {
+    public Guest(String id, String eventId, String name, String email, String invitation, String rsvp, boolean attended) {
         this.id = id;
         this.eventId = eventId;
         this.name = name;
@@ -19,12 +18,12 @@ public class Guest implements RecordConvertible {
         return id;
     }
 
-    public String getEventId() {
-        return eventId;
-    }
-
     public String getName() {
         return name;
+    }
+
+    public String getEventId() {
+        return eventId;
     }
 
     public String getEmail() {

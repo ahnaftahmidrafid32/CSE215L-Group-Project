@@ -2,14 +2,20 @@ package kaku.mayerdua.models;
 
 import kaku.mayerdua.enums.*;
 
-public class Birthday extends Event {
+public class BirthdayEvent extends Event {
 
     private String celebrantName;
     private int celebrantAge;
     private String theme;
 
-    public Birthday(String id, String title, String date, String time, String location, String status, String orgid, int guestCount, double budget, String celebrantName, int celebrantAge, String theme) {
-        super(id, title, date, time, location, status, orgid, guestCount, budget);
+    public BirthdayEvent(String id, String title, String date,
+                         String time, String location, String status,
+                         String orgid, int guestCount, double budget,
+                         String celebrantName, int celebrantAge, String theme) {
+
+        super(id, title, date, time, location, status,
+                orgid, guestCount, budget);
+
         this.celebrantName = celebrantName;
         this.celebrantAge = celebrantAge;
         this.theme = theme;
@@ -54,7 +60,9 @@ public class Birthday extends Event {
 
     @Override
     public String categorySummary() {
-        return "Birthday Event: " + celebrantName + " turning " + celebrantAge + " | Theme: " + theme;
+        return "Birthday Event: " + celebrantName +
+                " turning " + celebrantAge +
+                " | Theme: " + theme;
     }
 
     @Override
@@ -65,11 +73,16 @@ public class Birthday extends Event {
 
     @Override
     public String toRecord() {
-        return super.toRecord() + "|" + celebrantName + "|" + celebrantAge + "|" + theme;
+        return super.toRecord() + "|" +
+                celebrantName + "|" +
+                celebrantAge + "|" +
+                theme;
     }
 
     @Override
     public String toString() {
-        return "Birthday: " + celebrantName + " on " + getDate() + " at " + getLocation() + " (" + getGuestCount() + " guests, " + getStatus() + ")";
+        return "Birthday: " + celebrantName + " on " + getDate() +
+                " at " + getLocation() +
+                " (" + getGuestCount() + " guests, " + getStatus() + ")";
     }
 }

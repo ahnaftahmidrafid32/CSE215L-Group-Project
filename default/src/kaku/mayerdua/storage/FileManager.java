@@ -228,6 +228,164 @@ public class FileManager {
         append("expenses.txt", String.join("|", encode(e.getId()), encode(e.getEventId()), encode(e.getCategory()),
                 encode(e.getDescription()), "" + e.getAmount()));
     }
-  
+  public List<Task> tasks(){
+        List<Task> out = new ArrayList<>();
+        for(String line: read("tasks.txt"))
+            try{
+                List<String> f = fields(line);
+                if(enough(f, 6)) out.add(new Task(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4), f.get(5)));
+            }
+        catch (RuntimeException ignored){}
+        return out;
+}
+public void saveTask(Task t){
+    append("tasks.txt", String.join("|", encode(t.getId()), encode(t.getEventId()), encode(t.getTitle()), encode(t.getAssignee()), encode(t.getDeadline()), encode(t.getStatus())));
+}
 
+    public List<ScheduleItem> schedules() {
+        List<ScheduleItem> out = new ArrayList<>();
+        for (String line : read("schedules.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 5))
+                    out.add(new ScheduleItem(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4)));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+}
+    public void saveSchedule(ScheduleItem s) {
+        append("schedules.txt", String.join("|", encode(s.getId()), encode(s.getEventId()), encode(s.getName()), encode(s.getStart()), encode(s.getEnd())));
+    }
+
+    public void updateBooking(Booking target) {
+        List<String> lines = new ArrayList<>();
+        for (Booking b : bookings()) {
+            Booking chosen = b.getId().equals(target.getId()) ? target : b;
+            lines.add(String.join("|", encode(chosen.getId()), encode(chosen.getEventId()), encode(chosen.getServiceId()), encode(chosen.getCustomerId()), encode(chosen.getDate()), chosen.getStatus().name()));
+        }
+        rewriteFile("bookings.txt", lines);
+    }
+    public void replaceUsers(List<User> users) {
+        List<String> lines = new ArrayList<>();
+        for (User u : users)
+            lines.add(String.join("|", encode(u.getId()), encode(u.getName()), encode(u.getEmail()), encode(u.getPassword()), u.getRole().name(), encode(u.getOrganizationId())));
+        rewriteFile("users.txt", lines);
+    }
+
+    public void deleteEvent(String id) {
+        List<String> lines = new ArrayList<>();
+        for (Event e : events())
+            if (!e.getId().equals(id))
+                lines.add(String.join("|", encode(e.getId()), encode(e.getTitle()), e.getCategory().name(), encode(e.getDate()), encode(e.getTime()), encode(e.getLocation()), "" + e.getGuestCount(), "" + e.getBudget(), encode(e.getStatus()), encode(e.getOwnerId())));
+        rewriteFile("events.txt", lines);
+    }
+
+    public void seed() {
+        if (users().isEmpty()) {
+            saveUser(new Admin("USRADMIN", "System Admin", "admin@mayerdua.com", SimplePassword.store("Admin@123")));
+            saveUser(new ServiceProvider("USRPROV", "Mayer Dua Services", "provider@mayerdua.com", SimplePassword.store("Provider@123")));
+        }
+        if (services().isEmpty())
+            saveService(new EventService("SRVDEMO", "Classic Decoration", "Decoration", "USRPROV", "Elegant venue styling", 750, true));
+    }
+    private boolean enough(List<String> fields, int count) {
+        return fields.size() >= count;
+    }
+
+    public List<User> users() {
+        List<User> out = new ArrayList<>();
+        for (String line : read("users.txt"))
+            try {
+                List<String> f = fields(line);
+                if (!enough(f, 6))
+                    continue;
+                Role role = Role.valueOf(f.get(4));
+                User user;
+
+               
+                if (role == Role.ADMIN) {
+                    user = new Admin(f.get(0), f.get(1), f.get(2), f.get(3));
+                } else if (role == Role.CUSTOMER) {
+                    user = new Customer(f.get(0), f.get(1), f.get(2), f.get(3));
+                } else if (role == Role.ORGANIZER) {
+                    user = new Organizer(f.get(0), f.get(1), f.get(2), f.get(3));
+                } else {
+                    user = new ServiceProvider(f.get(0), f.get(1), f.get(2), f.get(3));
+                }
+
+                user.setOrganizationId(f.get(5));
+                out.add(user);
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveUser(User u) {
+        append("users.txt", String.join("|", encode(u.getId()), encode(u.getName()),
+                encode(u.getEmail()), encode(u.getPassword()), u.getRole().name(), encode(u.getOrganizationId())));
+    }
+
+    public List<Organization> organizations() {
+        List<Organization> out = new ArrayList<>();
+        for (String line : read("organizations.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 4))
+                    out.add(new Organization(f.get(0), f.get(1), f.get(2), f.get(3)));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveOrganization(Organization o) {
+        append("organizations.txt", String.join("|", encode(o.getId()), encode(o.getName()), "", ""));
+    }
+
+    public List<Event> events() {
+        List<Event> out = new ArrayList<>();
+        for (String line : read("events.txt"))
+            try {
+                List<String> f = fields(line);
+                if (!enough(f, 10))
+                    continue;
+                String[] a = f.toArray(new String[0]);
+                EventCategory category = EventCategory.valueOf(a[2]);
+
+               
+                if (category == EventCategory.WEDDING) {
+                    event = new WeddingEvent(a[0], a[1], a[3], a[4], a[5],
+                            Integer.parseInt(a[6]), Double.parseDouble(a[7]), a[8], a[9]);
+                } else if (category == EventCategory.BIRTHDAY) {
+                    event = new BirthdayEvent(a[0], a[1], a[3], a[4], a[5],
+                            Integer.parseInt(a[6]), Double.parseDouble(a[7]), a[8], a[9]);
+                } else {
+                    event = new CorporateEvent(a[0], a[1], a[3], a[4], a[5],
+                            Integer.parseInt(a[6]), Double.parseDouble(a[7]), a[8], a[9]);
+                }
+
+                out.add(event);
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
+
+    public void saveEvent(Event e) {
+        append("events.txt",
+                String.join("|", encode(e.getId()), encode(e.getTitle()), e.getCategory().name(), encode(e.getDate()),
+                        encode(e.getTime()), encode(e.getLocation()), "" + e.getGuestCount(), "" + e.getBudget(),
+                        encode(e.getStatus()), encode(e.getOwnerId())));
+    }
+
+    public List<EventService> services() {
+        List<EventService> out = new ArrayList<>();
+        for (String line : read("services.txt"))
+            try {
+                List<String> f = fields(line);
+                if (enough(f, 7))
+                    out.add(new EventService(f.get(0), f.get(1), f.get(2), f.get(3), f.get(4),
+                            Double.parseDouble(f.get(5)), Boolean.parseBoolean(f.get(6))));
+            } catch (RuntimeException ignored) {
+            }
+        return out;
+    }
 }

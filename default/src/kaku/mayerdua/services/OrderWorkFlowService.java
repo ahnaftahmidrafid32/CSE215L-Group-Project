@@ -110,6 +110,96 @@ public class OrderWorkFlowService {
         }
         addNote(order, actor, message.trim());
     }
+public List<OrderNote> notesFor(User actor, String orderId) {
+    CustomerOrder order = findOrder(orderId);
+    if (actor == null) throw new AuthorizationException("Please sign in first.");
+    if (actor.getRole() == Role.CUSTOMER && !actor.getId().equals(order.getCustomerId())) {
+        throw new AuthorizationException("You cannot view this order.");
+    }
+    if ((actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) && !isIssuedOrLater(order.getStatus())) {
+        throw new AuthorizationException("This order has not been issued yet.");
+    }
+    return orders.notesFor(orderId);
+}
 
-    
+
+    private String nextOrderId() {
+        String id;
+        boolean exists;
+        do {
+            id = IdGenerator.next("ORD");
+            exists = false;
+            for (CustomerOrder order : orders.orders()) {
+                if (order.getId().equals(id)) { exists = true; break; }
+            }
+        } while (exists);
+        return id;
+    }
+
+    private CustomerOrder findOrder(String id) {
+        for (CustomerOrder order : orders.orders()) 
+            if (order.getId().equals(id)) return order;
+        throw new ValidationException("The selected customer order does not exist.");
+    }
+
+    private void requireAdmin(User actor) {
+        if (actor == null || actor.getRole() != Role.ADMIN) {
+            throw new AuthorizationException("Only an administrator can approve, reject, or issue orders.");
+        }
+    }
+    public CustomerOrder submitOrder(User actor, String eventId, String title, String requestedService,
+                                     String description, String preferredDate, double budget) {
+        if (actor == null || actor.getRole() != Role.CUSTOMER) {
+            throw new AuthorizationException("Only a customer can submit a customer order.");
+        }
+        Validation.required(title, "Order title");
+        Validation.required(requestedService, "Requested service");
+        Validation.required(description, "Order description");
+        Validation.date(preferredDate);
+        if (budget < 0) throw new ValidationException("Estimated budget cannot be negative.");
+
+        Event selectedEvent = null;
+        for (Event event : files.events()) {
+            if (event.getId().equals(eventId)) { selectedEvent = event; break; }
+        }
+        if (selectedEvent == null) throw new ValidationException("Select an existing event first.");
+        if (!selectedEvent.getOwnerId().equals(actor.getId())) {
+            throw new AuthorizationException("You can submit orders only for your own events.");
+        }
+
+        CustomerOrder order = new CustomerOrder(nextOrderId(), actor.getId(), eventId,
+                title.trim(), requestedService.trim(), description.trim(), preferredDate,
+                budget, OrderStatus.SUBMITTED);
+        orders.saveOrder(order);
+        addSystemNote(order, actor, "Customer submitted this order for administrator review.");
+        return order;
+    }
+
+    public List<CustomerOrder> visibleOrders(User actor) {
+        if (actor == null) throw new AuthorizationException("Please sign in first.");
+        List<CustomerOrder> result = new ArrayList<>();
+        for (CustomerOrder order : orders.orders()) {
+            if (actor.getRole() == Role.ADMIN
+                    || (actor.getRole() == Role.CUSTOMER && actor.getId().equals(order.getCustomerId()))
+                    || ((actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER)
+                        && isIssuedOrLater(order.getStatus()))) {
+                result.add(order);
+            }
+        }
+        return result;
+    }
+
+    private boolean isIssuedOrLater(OrderStatus status) {
+        return status == OrderStatus.ISSUED || status == OrderStatus.IN_PROGRESS
+                || status == OrderStatus.ON_HOLD || status == OrderStatus.COMPLETED;
+    }
+
+    public void approveOrder(User actor, String orderId, String note) {
+        requireAdmin(actor);
+        CustomerOrder order = findOrder(orderId);
+        requireStatus(order, OrderStatus.SUBMITTED, "Only submitted orders can be approved.");
+        order.setStatus(OrderStatus.APPROVED);
+        orders.updateOrder(order);
+        addNote(order, actor, noteOrDefault(note, "Administrator approved the customer order."));
+    }
 }

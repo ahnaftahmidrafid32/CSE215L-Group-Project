@@ -110,6 +110,43 @@ public class OrderWorkFlowService {
         }
         addNote(order, actor, message.trim());
     }
+public List<OrderNote> notesFor(User actor, String orderId) {
+    CustomerOrder order = findOrder(orderId);
+    if (actor == null) throw new AuthorizationException("Please sign in first.");
+    if (actor.getRole() == Role.CUSTOMER && !actor.getId().equals(order.getCustomerId())) {
+        throw new AuthorizationException("You cannot view this order.");
+    }
+    if ((actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) && !isIssuedOrLater(order.getStatus())) {
+        throw new AuthorizationException("This order has not been issued yet.");
+    }
+    return orders.notesFor(orderId);
+}
+
+
+    private String nextOrderId() {
+        String id;
+        boolean exists;
+        do {
+            id = IdGenerator.next("ORD");
+            exists = false;
+            for (CustomerOrder order : orders.orders()) {
+                if (order.getId().equals(id)) { exists = true; break; }
+            }
+        } while (exists);
+        return id;
+    }
+
+    private CustomerOrder findOrder(String id) {
+        for (CustomerOrder order : orders.orders()) 
+            if (order.getId().equals(id)) return order;
+        throw new ValidationException("The selected customer order does not exist.");
+    }
+
+    private void requireAdmin(User actor) {
+        if (actor == null || actor.getRole() != Role.ADMIN) {
+            throw new AuthorizationException("Only an administrator can approve, reject, or issue orders.");
+        }
+    }
 
     
 }

@@ -1,5 +1,6 @@
 package kaku.mayerdua.models;
 
+/** One progress or administrative note attached to a customer order. */
 public class OrderNote {
     private final String orderId;
     private final String authorId;
@@ -15,24 +16,12 @@ public class OrderNote {
         this.message = message;
     }
 
-    public String getOrderId() { 
-        return orderId;
-    }
-    public String getAuthorId() { 
-        return authorId;
-    }
-    public String getAuthorName() { 
-        return authorName;
-    } 
-    public String getDateTime() { 
-        return dateTime;
-    } 
-    public String getMessage() { 
-        return message;
-    } 
+    public String getOrderId() { return orderId; }
+    public String getAuthorId() { return authorId; }
+    public String getAuthorName() { return authorName; }
+    public String getDateTime() { return dateTime; }
+    public String getMessage() { return message; }
 
     @Override
-    public String toString() { 
-        return dateTime + " | " + authorName + ": " + message; 
-    }
+    public String toString() { return dateTime + " | " + authorName + ": " + message; }
 }

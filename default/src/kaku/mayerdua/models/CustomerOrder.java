@@ -2,6 +2,7 @@ package kaku.mayerdua.models;
 
 import kaku.mayerdua.enums.OrderStatus;
 
+/** A customer's detailed request for event decoration or another event service. */
 public class CustomerOrder implements RecordConvertible {
     private final String id;
     private final String customerId;
@@ -13,8 +14,8 @@ public class CustomerOrder implements RecordConvertible {
     private final double estimatedBudget;
     private OrderStatus status;
 
-    public CustomerOrder(String id, String customerId, String eventId, String title, 
-            String requestedService, String description, String preferredDate,
+    public CustomerOrder(String id, String customerId, String eventId, String title,
+                         String requestedService, String description, String preferredDate,
                          double estimatedBudget, OrderStatus status) {
         this.id = id;
         this.customerId = customerId;
@@ -27,36 +28,16 @@ public class CustomerOrder implements RecordConvertible {
         this.status = status;
     }
 
-    public String getId() { 
-        return id; 
-    }
-    public String getCustomerId() { 
-        return customerId; 
-    }
-    public String getEventId() { 
-        return eventId; 
-    }
-    public String getTitle() { 
-        return title; 
-    }
-    public String getRequestedService() { 
-        return requestedService; 
-    }
-    public String getDescription() { 
-        return description; 
-    }
-    public String getPreferredDate() { 
-        return preferredDate; 
-    }
-    public double getEstimatedBudget() { 
-        return estimatedBudget; 
-    }
-    public OrderStatus getStatus() { 
-        return status; 
-    }
-    public void setStatus(OrderStatus status) { 
-        this.status = status; 
-    }
+    public String getId() { return id; }
+    public String getCustomerId() { return customerId; }
+    public String getEventId() { return eventId; }
+    public String getTitle() { return title; }
+    public String getRequestedService() { return requestedService; }
+    public String getDescription() { return description; }
+    public String getPreferredDate() { return preferredDate; }
+    public double getEstimatedBudget() { return estimatedBudget; }
+    public OrderStatus getStatus() { return status; }
+    public void setStatus(OrderStatus status) { this.status = status; }
 
     @Override
     public String toRecord() {

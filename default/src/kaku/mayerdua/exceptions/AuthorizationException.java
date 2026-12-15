@@ -1,7 +1,5 @@
 package kaku.mayerdua.exceptions;
 
-public class AuthorizationException extends AppException{
-    public AuthorizationException(String message) {
-        super(message);
-    }
+public class AuthorizationException extends AppException {
+    public AuthorizationException(String message) { super(message); }
 }

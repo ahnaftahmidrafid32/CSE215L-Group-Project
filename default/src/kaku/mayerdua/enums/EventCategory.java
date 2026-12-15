@@ -1,10 +1,1 @@
-package kaku.mayerdua.enums;
-
-public enum EventCategory {
-    BIRTHDAY,
-    WEDDING,
-    CORPORATE,
-    SPECIAL_EVENT,
-    VIP_EVENT,
-    NATIONAL_EVENT
-}
+package kaku.mayerdua.enums; public enum EventCategory { WEDDING, BIRTHDAY, CORPORATE }

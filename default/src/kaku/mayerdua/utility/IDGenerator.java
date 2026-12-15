@@ -1,11 +1,12 @@
 package kaku.mayerdua.utility;
 
-import java.util.UUID;
+/** Simple readable identifiers for normal single-process application use. */
+public final class IDGenerator {
+    private static int counter = 1;
 
-public class IDGenerator {
-    private IDGenerator() {}
+    private IDGenerator() { }
 
-    public String nextID(String prefix) {
-        return prefix+UUID.randomUUID().toString().substring(0,8).toUpperCase();
+    public static synchronized String next(String prefix) {
+        return prefix + counter++;
     }
 }

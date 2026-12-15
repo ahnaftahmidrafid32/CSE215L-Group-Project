@@ -1,5 +1,6 @@
 package kaku.mayerdua.enums;
 
+/** Statuses used by the customer-order approval and delivery workflow. */
 public enum OrderStatus {
     SUBMITTED,
     APPROVED,

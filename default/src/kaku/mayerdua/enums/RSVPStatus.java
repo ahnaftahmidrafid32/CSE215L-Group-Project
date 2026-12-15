@@ -1,7 +1,1 @@
-package kaku.mayerdua.enums;
-
-public enum RSVPStatus {
-    PENDING,
-    ACCEPTED,
-    DECLINED
-}
+package kaku.mayerdua.enums; public enum RSVPStatus { PENDING, ACCEPTED, DECLINED }

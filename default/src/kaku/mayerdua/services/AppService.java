@@ -103,6 +103,49 @@ public class AppService {
             }
         throw new BookingException("The selected booking does not exist.");
     }
+public User changeUserRole(Admin actor, String targetId, Role newRole) {
+    for (User user : files.users())
+        if (user.getId().equals(targetId)) return updateUserByAdmin(actor, targetId, user.getName(), newRole);
+    throw new ValidationException("The selected user does not exist.");
+}
 
+    private User makeUser(String id, String name, String email, String password, Role role) {
+        return switch (role) {
+            case ADMIN -> new Admin(id, name, email, password);
+            case CUSTOMER -> new Customer(id, name, email, password);
+            case ORGANIZER -> new Organizer(id, name, email, password);
+            case SERVICE_PROVIDER -> new ServiceProvider(id, name, email, password);
+        };
+    }
+
+    public Event createEvent(String title, EventCategory category, String date, String time, String location, int guests, double budget, String owner) {
+        return createEvent(findUser(owner), title, category, date, time, location, guests, budget);
+    }
+
+    public Event createEvent(User actor, String title, EventCategory category, String date, String time, String location, int guests, double budget) {
+        if (actor == null || (actor.getRole() != Role.ADMIN && actor.getRole() != Role.CUSTOMER
+                && actor.getRole() != Role.ORGANIZER))
+            throw new AuthorizationException("Only admins, customers, and organizers may create events.");
+        Validation.required(title, "Title");
+        Validation.required(date, "Date");
+        Validation.date(date);
+        Validation.required(time, "Time");
+        Validation.required(location, "Location");
+        if (guests < 1)
+            throw new ValidationException("Guest count must be positive.");
+        if (budget < 0)
+            throw new ValidationException("Budget cannot be negative.");
+        String id = IdGenerator.next("EVT");
+        Event event = switch (category) {
+            case WEDDING -> new WeddingEvent(id, title, date, time, location, guests, budget, "PLANNED", actor.getId());
+            case BIRTHDAY ->
+                    new BirthdayEvent(id, title, date, time, location, guests, budget, "PLANNED", actor.getId());
+            case CORPORATE ->
+                    new CorporateEvent(id, title, date, time, location, guests, budget, "PLANNED", actor.getId());
+        };
+        files.saveEvent(event);
+        return event;
+    }
+    
     
 }

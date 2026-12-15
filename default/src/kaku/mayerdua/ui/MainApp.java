@@ -814,7 +814,6 @@ private JPanel dashboardPanel() {
     private JPanel servicesPanel() {
         JPanel p = panel();
 
-        // Left side: available services and existing booking requests.
         p.add(label("Available services", 15, 12, 250, 25));
         DefaultListModel<EventService> services = new DefaultListModel<>();
         refresh(services, service.files().services());
@@ -829,9 +828,7 @@ private JPanel dashboardPanel() {
         JScrollPane bookingScroll = new JScrollPane(bookingList);
         bookingScroll.setBounds(15, 245, 360, 150);
         p.add(bookingScroll);
-
-        // Right side: booking form. The empty-events message is BELOW the combo box,
-        // so it can never overlap the "Select event" label.
+        
         p.add(label("Select event", 420, 25, 340, 22));
         JComboBox<Event> event = new JComboBox<>();
         event.setBounds(420, 50, 340, 28);

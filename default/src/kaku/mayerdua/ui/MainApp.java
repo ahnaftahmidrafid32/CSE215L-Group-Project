@@ -106,7 +106,276 @@ public class MainApp {
     }
 
 
+private JPanel customerOrdersPanel() {
+        JPanel p = panel();
+        p.add(label("Customer order management", 15, 12, 300, 25));
+        customerOrderModel = new DefaultListModel<>();
+        customerOrderList = new JList<>(customerOrderModel);
+        JScrollPane orderScroll = new JScrollPane(customerOrderList);
+        orderScroll.setBounds(15, 45, 385, 365);
+        p.add(orderScroll);
 
+        customerOrderDetails = new JTextArea();
+        customerOrderDetails.setEditable(false);
+        customerOrderDetails.setLineWrap(true);
+        customerOrderDetails.setWrapStyleWord(true);
+        JScrollPane detailsScroll = new JScrollPane(customerOrderDetails);
+        detailsScroll.setBounds(415, 45, 405, 185);
+        p.add(detailsScroll);
+
+        customerOrderList.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                showCustomerOrderDetails(customerOrderList.getSelectedValue());
+        });
+
+        JTextField note = field(415, 262, 405);
+        if (current.getRole() != Role.CUSTOMER) {
+            addField(p, "Administrative / progress note", note, 415, 240, 405);
+        }
+
+        if (current.getRole() == Role.CUSTOMER) {
+            p.add(label("Submit a new order", 415, 300, 250, 22));
+            JComboBox<Event> event = new JComboBox<>();
+            event.setBounds(415, 325, 405, 27);
+            p.add(event);
+            JLabel eventHint = label("Select one of your events", 415, 352, 405, 12);
+            eventHint.setForeground(Color.DARK_GRAY);
+            p.add(eventHint);
+            refreshEvents(event, eventHint);
+
+            JTextField title = field(415, 390, 195);
+            JTextField requested = field(625, 390, 195);
+            addField(p, "Order title", title, 415, 365, 195);
+            addField(p, "Requested service", requested, 625, 365, 195);
+            JTextField date = field(415, 445, 195);
+            JTextField budget = field(625, 445, 195);
+            addField(p, "Preferred date (YYYY-MM-DD)", date, 415, 420, 195);
+            addField(p, "Estimated budget (BDT)", budget, 625, 420, 195);
+            JTextArea description = new JTextArea();
+            description.setLineWrap(true);
+            description.setWrapStyleWord(true);
+            JScrollPane descriptionScroll = new JScrollPane(description);
+            descriptionScroll.setBounds(15, 435, 385, 55);
+            p.add(descriptionScroll);
+            p.add(label("Order requirements / description", 15, 412, 300, 20));
+            p.add(button("Submit order", 665, 475, 155, 30, () -> {
+                Event selected = (Event) event.getSelectedItem();
+                if (selected == null)
+                    throw new ValidationException("Create an event before submitting an order.");
+                orderWorkflow.submitOrder(current, selected.getId(), title.getText(), requested.getText(),
+                        description.getText(), date.getText(), Validation.money(budget.getText(), "Estimated budget"));
+                title.setText("");
+                requested.setText("");
+                description.setText("");
+                date.setText("");
+                budget.setText("");
+                refreshCustomerOrders();
+                status.setText("Order submitted. It is waiting for administrator approval.");
+            }));
+        } else {
+            JComboBox<OrderStatus> workStatus = new JComboBox<>(new OrderStatus[] {
+                    OrderStatus.IN_PROGRESS, OrderStatus.ON_HOLD, OrderStatus.COMPLETED });
+            workStatus.setBounds(415, 355, 190, 28);
+            p.add(label("Update work status", 415, 330, 200, 22));
+            p.add(workStatus);
+            p.add(button("Update status", 620, 355, 200, 30, () -> {
+                CustomerOrder selected = selectedCustomerOrder();
+                orderWorkflow.updateWorkStatus(current, selected.getId(),
+                        (OrderStatus) workStatus.getSelectedItem(), note.getText());
+                note.setText("");
+                refreshCustomerOrders();
+                selectCustomerOrder(selected.getId());
+            }));
+            p.add(button("Add progress note", 620, 295, 200, 30, () -> {
+                CustomerOrder selected = selectedCustomerOrder();
+                orderWorkflow.addProgressNote(current, selected.getId(), note.getText());
+                note.setText("");
+                showCustomerOrderDetails(selected);
+            }));
+
+            if (current.getRole() == Role.ADMIN) {
+                p.add(button("Accept order", 415, 410, 125, 32, () -> {
+                    CustomerOrder selected = selectedCustomerOrder();
+                    orderWorkflow.approveOrder(current, selected.getId(), note.getText());
+                    note.setText("");
+                    refreshCustomerOrders();
+                    selectCustomerOrder(selected.getId());
+                }));
+                p.add(button("Reject order", 550, 410, 125, 32, () -> {
+                    CustomerOrder selected = selectedCustomerOrder();
+                    orderWorkflow.rejectOrder(current, selected.getId(), note.getText());
+                    note.setText("");
+                    refreshCustomerOrders();
+                    selectCustomerOrder(selected.getId());
+                }));
+                p.add(button("Issue order", 685, 410, 135, 32, () -> {
+                    CustomerOrder selected = selectedCustomerOrder();
+                    orderWorkflow.issueOrder(current, selected.getId(), note.getText());
+                    note.setText("");
+                    refreshCustomerOrders();
+                    selectCustomerOrder(selected.getId());
+                }));
+                p.add(label("Accept first, then issue. Issued orders become visible to organizers and providers.",
+                        415, 455, 405, 35));
+            } else {
+                p.add(label("Only administrator-approved and issued orders appear here.", 415, 410, 405, 35));
+            }
+        }
+        refreshCustomerOrders();
+        return p;
+    }
+
+private CustomerOrder selectedCustomerOrder() {
+        CustomerOrder selected = customerOrderList == null ? null : customerOrderList.getSelectedValue();
+        if (selected == null)
+            throw new ValidationException("Select a customer order first.");
+        return selected;
+    }
+
+    private void refreshCustomerOrders() {
+        if (customerOrderModel == null || current == null)
+            return;
+        refresh(customerOrderModel, orderWorkflow.visibleOrders(current));
+        if (customerOrderList != null && customerOrderList.getSelectedValue() == null) {
+            customerOrderDetails.setText("Select an order to see its details and progress history.");
+        }
+    }
+
+    private void selectCustomerOrder(String id) {
+        if (customerOrderList == null)
+            return;
+        for (int i = 0; i < customerOrderModel.size(); i++) {
+            if (customerOrderModel.get(i).getId().equals(id)) {
+                customerOrderList.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+
+    private void showCustomerOrderDetails(CustomerOrder order) {
+        if (customerOrderDetails == null)
+            return;
+        if (order == null) {
+            customerOrderDetails.setText("Select an order to see its details and progress history.");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        text.append("Order ID: ").append(order.getId()).append('\n');
+        for (User customer : service.files().users()) {
+            if (customer.getId().equals(order.getCustomerId())) {
+                text.append("Customer: ").append(customer.getName()).append(" | ")
+                        .append(customer.getEmail()).append('\n');
+                break;
+            }
+        }
+        text.append("Title: ").append(order.getTitle()).append('\n');
+        text.append("Requested service: ").append(order.getRequestedService()).append('\n');
+        text.append("Event ID: ").append(order.getEventId()).append('\n');
+        for (Event event : service.files().events()) {
+            if (event.getId().equals(order.getEventId())) {
+                text.append("Event: ").append(event.getTitle()).append(" | ")
+                        .append(event.getCategory()).append(" | ").append(event.getDate())
+                        .append(" | ").append(event.getLocation()).append('\n');
+                break;
+            }
+        }
+        text.append("Preferred date: ").append(order.getPreferredDate()).append('\n');
+        text.append("Estimated budget: BDT ").append(String.format("%.2f", order.getEstimatedBudget())).append('\n');
+        text.append("Status: ").append(order.getStatus()).append("\n\n");
+        text.append("Customer requirements:\n").append(order.getDescription()).append("\n\n");
+        text.append("Progress history:\n");
+        for (OrderNote update : orderWorkflow.notesFor(current, order.getId())) {
+            text.append("- ").append(update).append('\n');
+        }
+        customerOrderDetails.setText(text.toString());
+        customerOrderDetails.setCaretPosition(0);
+    }
+
+    private JPanel guestsPanel() {
+        JPanel p = panel();
+        p.add(label("Guests and invitations", 15, 12, 250, 25));
+
+        DefaultListModel<Guest> model = new DefaultListModel<>();
+        refresh(model, service.files().guests());
+        JScrollPane guestScroll = new JScrollPane(new JList<>(model));
+        guestScroll.setBounds(15, 45, 420, 330);
+        p.add(guestScroll);
+
+        // Keep the event label, combo box, and empty-state message on separate rows.
+        p.add(label("Select event", 480, 25, 280, 22));
+        JComboBox<Event> event = new JComboBox<>();
+        event.setBounds(480, 50, 280, 28);
+        p.add(event);
+        JLabel empty = label("", 480, 82, 280, 22);
+        empty.setForeground(Color.DARK_GRAY);
+        p.add(empty);
+        refreshEvents(event, empty);
+
+        JTextField name = field(480, 147, 280);
+        JTextField email = field(480, 207, 280);
+        addField(p, "Guest name", name, 480, 125, 280);
+        addField(p, "Guest email", email, 480, 185, 280);
+
+        p.add(button("Refresh events", 480, 250, 140, 32,
+                () -> refreshEvents(event, empty)));
+        p.add(button("Add guest", 630, 250, 130, 32, () -> {
+            Event selected = selectedEvent(event);
+            Validation.required(name.getText(), "Guest name");
+            service.files().saveGuest(new Guest(IdGenerator.next("GST"), selected.getId(),
+                    name.getText(), email.getText(), "SENT", "PENDING", false));
+            refresh(model, service.files().guests());
+        }));
+        return p;
+    }
+
+    private JPanel budgetPanel() {
+        JPanel p = panel();
+        p.add(label("Budget and expenses", 15, 12, 250, 25));
+
+        // Event selector and its empty-state message have their own rows.
+        p.add(label("Select event", 15, 45, 400, 22));
+        JComboBox<Event> event = new JComboBox<>();
+        event.setBounds(15, 70, 400, 28);
+        p.add(event);
+        JLabel empty = label("", 15, 102, 400, 22);
+        empty.setForeground(Color.DARK_GRAY);
+        p.add(empty);
+        refreshEvents(event, empty);
+
+        DefaultListModel<Expense> model = new DefaultListModel<>();
+        refresh(model, service.files().expenses());
+        JScrollPane expenseScroll = new JScrollPane(new JList<>(model));
+        expenseScroll.setBounds(15, 135, 400, 230);
+        p.add(expenseScroll);
+
+        JTextField category = field(470, 80, 280);
+        JTextField description = field(470, 140, 280);
+        JTextField amount = field(470, 200, 280);
+        addField(p, "Budget category", category, 470, 58, 280);
+        addField(p, "Description", description, 470, 118, 280);
+        addField(p, "Amount", amount, 470, 178, 280);
+
+        JLabel total = label("", 470, 295, 330, 30);
+        p.add(total);
+
+        p.add(button("Refresh events", 15, 380, 140, 32,
+                () -> refreshEvents(event, empty)));
+        p.add(button("Add expense", 470, 250, 140, 32, () -> {
+            Event selected = selectedEvent(event);
+            service.files().saveExpense(new Expense(IdGenerator.next("EXP"), selected.getId(),
+                    category.getText(), description.getText(),
+                    Validation.money(amount.getText(), "Amount")));
+            refresh(model, service.files().expenses());
+            total.setText(String.format("Total: $%.2f / Budget: $%.2f",
+                    service.totalExpenses(selected.getId()), selected.getBudget()));
+        }));
+        p.add(button("Refresh summary", 625, 250, 140, 32, () -> {
+            Event selected = selectedEvent(event);
+            total.setText(String.format("Total: $%.2f / Budget: $%.2f",
+                    service.totalExpenses(selected.getId()), selected.getBudget()));
+        }));
+        return p;
+    }
 
 
 

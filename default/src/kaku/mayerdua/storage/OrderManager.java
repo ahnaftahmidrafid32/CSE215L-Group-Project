@@ -86,5 +86,65 @@ public void updateOrder(CustomerOrder updatedOrder) {
         }
         return result;
     }
-    
+    private List<String> split(String line) {
+        List<String> values = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean escaped = false;
+
+        for (int i = 0; i < line.length(); i++) {
+            char character = line.charAt(i);
+
+            if (escaped) {
+                if (character == 'p')
+                    current.append('|');
+                else if (character == 'n')
+                    current.append('\n');
+                else if (character == 'r')
+                    current.append('\r');
+                else
+                    current.append(character);
+                escaped = false;
+            } else if (character == '\\') {
+                escaped = true;
+            } else if (character == '|') {
+                values.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(character);
+            }
+        }
+
+        if (escaped)
+            current.append('\\');
+        values.add(current.toString());
+        return values;
+    }
+
+    private List<String> readLines(File file) {
+        List<String> lines = new ArrayList<>();
+
+        try (BufferedReader reader = new BufferedReader(
+                new FileReader(file, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+        } catch (IOException e) {
+            throw new StorageException("Cannot read " + file.getName(), e);
+        }
+
+        return lines;
+    }
+
+    private void appendLine(File file, String line) {
+        try (PrintWriter writer = new PrintWriter(
+                new FileWriter(file, StandardCharsets.UTF_8, true))) {
+            writer.println(line);
+            if (writer.checkError()) {
+                throw new StorageException("Cannot write " + file.getName());
+            }
+        } catch (IOException e) {
+            throw new StorageException("Cannot write " + file.getName(), e);
+        }
+    }
 }

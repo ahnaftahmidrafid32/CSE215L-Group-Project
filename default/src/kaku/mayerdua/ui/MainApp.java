@@ -363,6 +363,4 @@ public class MainApp {
         for (T value : values)
             model.addElement(value);
     }
-
-
 }

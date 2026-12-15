@@ -146,6 +146,65 @@ public User changeUserRole(Admin actor, String targetId, Role newRole) {
         files.saveEvent(event);
         return event;
     }
-    
-    
+    public User login(String name, String email, String password) {
+        Validation.required(email, "Email");
+        Validation.required(password, "Password");
+        for (User user : files.users()) {
+            boolean nameMatches = name == null || name.isBlank() || user.getName().equalsIgnoreCase(name.trim());
+            if (nameMatches && user.getEmail().equalsIgnoreCase(email.trim())
+                    && SimplePassword.matches(password, user.getPassword()))
+                return user;
+        }
+        throw new AuthorizationException("Incorrect name, email, or password.");
+    }
+
+    public User register(String name, String email, String password, Role role) {
+        Validation.required(name, "Name");
+        Validation.email(email);
+        Validation.required(password, "Password");
+        if (password.length() < 8)
+            throw new ValidationException("Password must contain at least 8 characters.");
+        for (User user : files.users())
+            if (user.getEmail().equalsIgnoreCase(email))
+                throw new ValidationException("Email is already registered.");
+        if (role == null || role == Role.ADMIN)
+            throw new AuthorizationException("Admin accounts are created by an administrator.");
+        User user = makeUser(IdGenerator.next("USR"), name, email, SimplePassword.store(password), role);
+        files.saveUser(user);
+        return user;
+    }
+
+    public User registerByAdmin(Admin actor, String name, String email, String password, Role role) {
+        authorization.requireAdmin(actor);
+        Validation.required(name, "Name");
+        Validation.email(email);
+        Validation.required(password, "Password");
+        if (password.length() < 8)
+            throw new ValidationException("Password must contain at least 8 characters.");
+        if (role == null)
+            throw new ValidationException("Role is required.");
+        for (User user : files.users())
+            if (user.getEmail().equalsIgnoreCase(email.trim()))
+                throw new ValidationException("Email is already registered.");
+        User user = makeUser(IdGenerator.next("USR"), name.trim(), email.trim(), SimplePassword.store(password), role);
+        files.saveUser(user);
+        return user;
+    }
+
+    public User updateUserByAdmin(Admin actor, String targetId, String newName, Role newRole) {
+        authorization.requireAdmin(actor);
+        Validation.required(newName, "Name");
+        List<User> users = files.users();
+        for (User user : users)
+            if (user.getId().equals(targetId)) {
+                if (newRole == null)
+                    throw new ValidationException("Role is required.");
+                User replacement = makeUser(user.getId(), newName, user.getEmail(), user.getPassword(), newRole);
+                replacement.setOrganizationId(user.getOrganizationId());
+                users.set(users.indexOf(user), replacement);
+                files.replaceUsers(users);
+                return replacement;
+            }
+        throw new ValidationException("The selected user does not exist.");
+    }
 }

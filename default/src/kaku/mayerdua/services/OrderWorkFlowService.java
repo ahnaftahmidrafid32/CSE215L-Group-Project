@@ -110,46 +110,6 @@ public class OrderWorkFlowService {
         }
         addNote(order, actor, message.trim());
     }
-private <Event> JPanel tasksPanel() {
-        JPanel p = panel();
-        p.add(label("Tasks and event-day schedule", 15, 12, 300, 25));
-        JComboBox<Event> event = new JComboBox<>();
-        JLabel empty = label("", 15, 35, 400, 22);
-        p.add(empty);
-        refreshEvent(event, empty);
-        p.add(event);
-        DefaultListModel<Task> tasks = new DefaultListModel<>();
-        refresh(tasks, service.files().tasks());
-        DefaultListModel<ScheduleItem> schedules = new DefaultListModel<>();
-        refresh(schedules, service.files().schedules());
-        p.add(new JScrollPane(new JList<>(tasks)) {
-            {
-                setBounds(15, 105, 400, 150);
-            }
-        });
-        p.add(new JScrollPane(new JList<>(schedules)) {
-            {
-                setBounds(15, 280, 400, 100);
-            }
-        });
-        JTextField name = field(470, 80, 280), person = field(470, 140, 280), deadline = field(470, 200, 280);
-        addField(p, "Task / activity name", name, 470, 58, 280);
-        addField(p, "Person / start time", person, 470, 118, 280);
-        addField(p, "Deadline / end time", deadline, 470, 178, 280);
-        p.add(button("Refresh events", 15, 400, 140, 32, () -> refreshEvents(event, empty)));
-        p.add(button("Add task", 470, 250, 130, 32, () -> {
-            Event e = selectedEvent(event);
-            service.files().saveTask(new Task(IdGenerator.next("TSK"), e.getId(), name.getText(), person.getText(),
-                    deadline.getText(), TaskStatus.PENDING.name()));
-            refresh(tasks, service.files().tasks());
-        }));
-        p.add(button("Add schedule", 615, 250, 135, 32, () -> {
-            Event e = selectedEvent(event);
-            service.files().saveSchedule(new ScheduleItem(IdGenerator.next("SCH"), e.getId(), name.getText(),
-                    person.getText(), deadline.getText()));
-            refresh(schedules, service.files().schedules());
-        }));
-        return p;
-    }
+
     
 }

@@ -674,4 +674,212 @@ private <Event> JPanel tasksPanel() {
         }));
         return p;
     }
+    private void showDashboard() {
+        setupFrame("MAYER DUA DECORATOR LTD. - Dashboard", 900, 650);
+        screen.add(label("MAYER DUA DECORATOR LTD.", 20, 15, 330, 28));
+        screen.add(label(current.getName() + " | " + current.getRole() + " | Authority: " + current.authorityLevel(),
+                350, 15, 430, 28));
+        eventSelectors.clear();
+        status = label("Ready", 20, 590, 650, 25);
+        screen.add(status);
+        JLabel storagePath = label("TXT storage folder: " + service.files().getDataDirectory(), 20, 570, 840, 18);
+        storagePath.setFont(storagePath.getFont().deriveFont(10.0f));
+        storagePath.setToolTipText(service.files().getDataDirectory());
+        screen.add(storagePath);
+        screen.add(button("Logout", 770, 12, 90, 30, () -> {
+            current = null;
+            showLogin();
+        }));
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setBounds(15, 55, 850, 510);
+        tabs.addTab("Dashboard", dashboardPanel());
+        tabs.addTab("Events", eventsPanel());
+        tabs.addTab("Services & Bookings", servicesPanel());
+        tabs.addTab("Customer Orders", customerOrdersPanel());
+        tabs.addTab("Guests", guestsPanel());
+        tabs.addTab("Budget", budgetPanel());
+        tabs.addTab("Tasks", tasksPanel());
+        tabs.addTab("Reports / Analytics", analyticsPanel());
+        if (current.getRole() == Role.ADMIN)
+            tabs.addTab("Admin Users", adminPanel());
+        tabs.addChangeListener(e -> {
+            refreshAllEventSelectors();
+            refreshCustomerOrders();
+        });
+        screen.add(tabs);
+        frame.setVisible(true);
+    }
+
+private JPanel dashboardPanel() {
+        JPanel p = panel();
+        p.add(label("Dashboard", 20, 20, 300, 28));
+        p.add(label("Name: " + current.getName(), 20, 70, 400, 25));
+        p.add(label("Role: " + current.getRole(), 20, 105, 400, 25));
+        p.add(label("Authority: " + current.authorityLevel(), 20, 140, 400, 25));
+        JTextArea report = new JTextArea(service.report());
+        report.setEditable(false);
+        report.setBounds(20, 190, 350, 130);
+        p.add(report);
+        p.add(label("Non-admin users can work only with records allowed by service authorization rules.", 20, 350, 760,
+                25));
+        return p;
+    }
+
+    private List<Event> scopedEvents() {
+        List<Event> result = new ArrayList<>();
+        for (Event e : service.files().events())
+            if (current.getRole() == Role.ADMIN || current.getId().equals(e.getOwnerId()))
+                result.add(e);
+        return result;
+    }
+
+    private void refreshEvents(JComboBox<Event> box, JLabel empty) {
+        boolean alreadyRegistered = false;
+        for (EventSelector selector : eventSelectors) {
+            if (selector.combo == box) {
+                alreadyRegistered = true;
+                break;
+            }
+        }
+        if (!alreadyRegistered) {
+            eventSelectors.add(new EventSelector(box, empty));
+        }
+
+        box.removeAllItems();
+        List<Event> events = new ArrayList<>(scopedEvents());
+        for (Event event : events) {
+            box.addItem(event);
+        }
+        empty.setText(events.isEmpty() ? "No events yet - create an event first" : "");
+    }
+
+    /** Refreshes all event dropdowns after a save or when the user changes tabs. */
+    private void refreshAllEventSelectors() {
+        for (EventSelector selector : eventSelectors) {
+            refreshEvents(selector.combo, selector.emptyMessage);
+        }
+    }
+
+    private Event selectedEvent(JComboBox<Event> box) {
+        Event e = (Event) box.getSelectedItem();
+        if (e == null)
+            throw new ValidationException("Select an event first. Create an event before adding records.");
+        service.authorization().requireEventAccess(current, e, true);
+        return e;
+    }
+
+    private JPanel eventsPanel() {
+        JPanel p = panel();
+        p.add(label("Event management", 15, 12, 250, 25));
+        DefaultListModel<Event> model = new DefaultListModel<>();
+        refresh(model, scopedEvents());
+        JList<Event> list = new JList<>(model);
+        p.add(new JScrollPane(list) {
+            {
+                setBounds(15, 45, 390, 330);
+            }
+        });
+        JTextField title = field(450, 55, 300), date = field(450, 105, 300), time = field(450, 155, 300),
+                location = field(450, 205, 300), guests = field(450, 255, 300), budget = field(450, 305, 300);
+        addField(p, "Event title", title, 450, 33, 300);
+        addField(p, "Date (YYYY-MM-DD)", date, 450, 83, 300);
+        addField(p, "Start time", time, 450, 133, 300);
+        addField(p, "Location", location, 450, 183, 300);
+        addField(p, "Guest count", guests, 450, 233, 300);
+        addField(p, "Budget", budget, 450, 283, 300);
+        p.add(label("Event category", 450, 345, 120, 22));
+        JComboBox<EventCategory> category = new JComboBox<>(EventCategory.values());
+        category.setBounds(570, 345, 180, 28);
+        p.add(category);
+        p.add(button("Create event", 450, 390, 145, 32, () -> {
+            service.createEvent(current, title.getText(), (EventCategory) category.getSelectedItem(), date.getText(),
+                    time.getText(), location.getText(), Validation.positiveInt(guests.getText(), "Guest count"),
+                    Validation.money(budget.getText(), "Budget"));
+            refresh(model, scopedEvents());
+            refreshAllEventSelectors();
+            status.setText("Event saved to " + service.files().getDataDirectory() + ".");
+        }));
+        if (current.getRole() == Role.ADMIN)
+            p.add(button("Delete selected", 605, 390, 145, 32, () -> {
+                Event e = list.getSelectedValue();
+                if (e == null)
+                    throw new ValidationException("Select an event first.");
+                service.authorization().requireAdmin(current);
+                service.files().deleteEvent(e.getId());
+                refresh(model, scopedEvents());
+            }));
+        return p;
+    }
+
+    private JPanel servicesPanel() {
+        JPanel p = panel();
+
+        // Left side: available services and existing booking requests.
+        p.add(label("Available services", 15, 12, 250, 25));
+        DefaultListModel<EventService> services = new DefaultListModel<>();
+        refresh(services, service.files().services());
+        JScrollPane serviceScroll = new JScrollPane(new JList<>(services));
+        serviceScroll.setBounds(15, 40, 360, 160);
+        p.add(serviceScroll);
+
+        p.add(label("Booking requests", 15, 215, 250, 25));
+        DefaultListModel<Booking> bookings = new DefaultListModel<>();
+        refresh(bookings, service.files().bookings());
+        JList<Booking> bookingList = new JList<>(bookings);
+        JScrollPane bookingScroll = new JScrollPane(bookingList);
+        bookingScroll.setBounds(15, 245, 360, 150);
+        p.add(bookingScroll);
+
+        // Right side: booking form. The empty-events message is BELOW the combo box,
+        // so it can never overlap the "Select event" label.
+        p.add(label("Select event", 420, 25, 340, 22));
+        JComboBox<Event> event = new JComboBox<>();
+        event.setBounds(420, 50, 340, 28);
+        p.add(event);
+        JLabel empty = label("", 420, 82, 340, 22);
+        empty.setForeground(Color.DARK_GRAY);
+        p.add(empty);
+        refreshEvents(event, empty);
+
+        p.add(label("Select service", 420, 112, 340, 22));
+        JComboBox<EventService> chosen = new JComboBox<>(
+                service.files().services().toArray(new EventService[0]));
+        chosen.setBounds(420, 137, 340, 28);
+        p.add(chosen);
+
+        JTextField date = field(420, 192, 340);
+        addField(p, "Booking date (YYYY-MM-DD)", date, 420, 167, 340);
+
+        p.add(button("Request booking", 420, 230, 160, 32, () -> {
+            Event selected = selectedEvent(event);
+            EventService selectedService = (EventService) chosen.getSelectedItem();
+            if (selectedService == null) {
+                throw new ValidationException("Select a service first.");
+            }
+            service.requestBooking(current, selected.getId(), selectedService.getId(), date.getText());
+            refresh(bookings, service.files().bookings());
+        }));
+
+        if (current.getRole() == Role.SERVICE_PROVIDER || current.getRole() == Role.ADMIN) {
+            p.add(button("Accept selected", 590, 230, 170, 32, () -> {
+                Booking booking = bookingList.getSelectedValue();
+                if (booking == null)
+                    throw new BookingException("Select a booking first.");
+                service.updateBookingStatus(current, booking.getId(), BookingStatus.ACCEPTED);
+                refresh(bookings, service.files().bookings());
+            }));
+
+            JTextField name = field(420, 310, 220);
+            JTextField price = field(420, 360, 220);
+            addField(p, "New service name", name, 420, 288, 220);
+            addField(p, "Price", price, 420, 338, 220);
+            p.add(button("Add service", 650, 330, 110, 32, () -> {
+                service.files().saveService(new EventService(IdGenerator.next("SRV"),
+                        name.getText(), "General", current.getId(), "",
+                        Validation.money(price.getText(), "Price"), true));
+                refresh(services, service.files().services());
+            }));
+        }
+        return p;
+    }
 }

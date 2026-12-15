@@ -1,16 +1,32 @@
 package kaku.mayerdua.services;
 
+import kaku.mayerdua.enums.OrderStatus;
+import kaku.mayerdua.enums.Role;
+import kaku.mayerdua.exceptions.AuthorizationException;
+import kaku.mayerdua.exceptions.ValidationException;
+import kaku.mayerdua.models.CustomerOrder;
+import kaku.mayerdua.models.OrderNote;
+import kaku.mayerdua.models.User;
+import kaku.mayerdua.storage.FileManager;
+import kaku.mayerdua.storage.OrderManager;
+import kaku.mayerdua.utility.Validation;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 public class OrderWorkFlowService {
     private final FileManager files;
     private final OrderManager orders;
 
-    public OrderWorkflowService(FileManager files) {
+    public OrderWorkFlowService(FileManager files) {
         this.files = files;
         this.orders = new OrderManager(files.getDataDirectory());
     }
 
     private void requireStatus(CustomerOrder order, OrderStatus expected, String message) {
-        if (order.getStatus() != expected) throw new ValidationException(message);
+        if (!(order.getStatus() == expected)) {
+            throw new ValidationException(message);
+        }
     }
 
     private String noteOrDefault(String note, String fallback) {
@@ -57,7 +73,7 @@ public class OrderWorkFlowService {
             if (!isIssuedOrLater(order.getStatus())) {
                 throw new ValidationException("Issue the order before changing its work status.");
             }
-        } else if (actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
+        } else if (actor.getRole() == Role.EVENT_ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
             if (!isIssuedOrLater(order.getStatus())) {
                 throw new AuthorizationException("This order is not issued to the operations team yet.");
             }
@@ -87,7 +103,7 @@ public class OrderWorkFlowService {
             if (!actor.getId().equals(order.getCustomerId())) throw new AuthorizationException("You cannot view this order.");
             throw new AuthorizationException("Customers can view progress notes but cannot add operational notes.");
         }
-        if (actor.getRole() == Role.ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
+        if (actor.getRole() == Role.EVENT_ORGANIZER || actor.getRole() == Role.SERVICE_PROVIDER) {
             if (!isIssuedOrLater(order.getStatus())) throw new AuthorizationException("This order has not been issued yet.");
         } else if (actor.getRole() != Role.ADMIN) {
             throw new AuthorizationException("You cannot add an order note.");

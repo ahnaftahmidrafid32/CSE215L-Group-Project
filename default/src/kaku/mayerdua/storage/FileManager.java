@@ -43,7 +43,6 @@ public class FileManager {
                 return new File(applicationLocation, "data");
             }
         } catch (Exception ignored) {
-            // Fall back to the working directory if the launch location is unavailable.
         }
 
         return new File(workingDirectory, "data");
@@ -61,9 +60,6 @@ public class FileManager {
         return null;
     }
 
-    /**
-     * Returns the exact folder where this application reads and writes TXT files.
-     */
     public String getDataDirectory() {
         return dir.getAbsolutePath();
     }

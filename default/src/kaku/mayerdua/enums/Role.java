@@ -5,5 +5,4 @@ public enum Role {
     CUSTOMER,
     EVENT_ORGANIZER,
     SERVICE_PROVIDER,
-
 }
